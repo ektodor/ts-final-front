@@ -6,6 +6,8 @@ import Navbar from '@/components/Navbar.vue'
 import { useCartStore } from '@/stores/cartStore'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
+import { useLoading } from 'vue-loading-overlay'
+import Swal from 'sweetalert2'
 
 const router = useRouter()
 
@@ -35,8 +37,9 @@ const submitForm = () => {
 }
 
 const isSubmitting = ref(false)
-
+const $loading = useLoading()
 const handleSubmit = async () => {
+  const loading = $loading.show()
   try {
     isSubmitting.value = true
 
@@ -50,9 +53,10 @@ const handleSubmit = async () => {
     orderId.value = res.data.orderId
     step.value = 2
   } catch (error) {
-    alert('訂單建立失敗')
+    Swal.fire('訂單建立失敗')
   } finally {
     isSubmitting.value = false
+    loading.hide()
   }
 }
 

@@ -14,6 +14,8 @@ import Navbar from '@/components/Navbar.vue'
 import { apiGetProductDetail, apiGetProducts } from '@/api/products'
 import { useCartStore } from '@/stores/cartStore'
 import type { Product } from '@/types/product'
+import { useLoading } from 'vue-loading-overlay'
+import Swal from 'sweetalert2'
 
 const productNum = ref(1)
 
@@ -39,16 +41,27 @@ const product = ref<Product>({
 })
 
 const recommend = ref<Product[]>([])
-
+const $loading = useLoading()
 const getProductDetail = async () => {
+  const loader = $loading.show()
   try {
     const res = await apiGetProductDetail(productId.value)
     product.value = res.data.product
   } catch (error) {
     alert('取得產品資訊失敗')
+  } finally {
+    loader.hide()
   }
 }
-
+watch(
+  productId,
+  (id) => {
+    if (!id) return
+    getProductDetail()
+    productNum.value = 1 // 切商品時重置數量
+  },
+  { immediate: true },
+)
 onMounted(() => {
   getProductDetail()
   getProducts()
@@ -85,7 +98,7 @@ watch(
       if (swiperContainer.value) {
         new Swiper(swiperContainer.value, {
           modules: [Autoplay],
-          loop: true,
+          loop: false,
           autoplay: {
             delay: 2500,
             disableOnInteraction: false,
@@ -105,10 +118,18 @@ watch(
 )
 
 const handleAddCartItem = async () => {
-  cartStore.addCartItem({
-    product_id: productId.value,
-    qty: productNum.value,
-  })
+  const loader = $loading.show()
+  try {
+    await cartStore.addCartItem({
+      product_id: productId.value,
+      qty: productNum.value,
+    })
+    Swal.fire('加入購物車成功')
+  } catch (error) {
+    Swal.fire('加入購物車失敗')
+  } finally {
+    loader.hide()
+  }
 }
 </script>
 
@@ -131,11 +152,7 @@ const handleAddCartItem = async () => {
             <div class="carousel-item active">
               <img :src="product?.imageUrl" class="d-block w-100" alt="主圖" />
             </div>
-            <div
-              v-for="image in product?.imagesUrl.filter(Boolean)"
-              :key="image"
-              class="carousel-item"
-            >
+            <div v-for="image in product?.imagesUrl" :key="image" class="carousel-item">
               <img :src="image" class="d-block w-100" alt="副圖" />
             </div>
           </div>

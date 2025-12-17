@@ -10,9 +10,11 @@ import { useCartStore } from '@/stores/cartStore'
 import type { CartInfo } from '@/types/cart'
 import type { Product } from '@/types/product'
 import { storeToRefs } from 'pinia'
+import Swal from 'sweetalert2'
 import Swiper from 'swiper'
 import { Autoplay } from 'swiper/modules'
 import { nextTick, onMounted, ref, watch } from 'vue'
+import { useLoading } from 'vue-loading-overlay'
 
 const cartStore = useCartStore()
 
@@ -52,13 +54,16 @@ watch(
     }
   },
 )
-
+const $loading = useLoading()
 const getProducts = async () => {
+  const loading = $loading.show()
   try {
     const res = await apiGetProducts()
     products.value = res.data.products
   } catch (error) {
     alert('取得產品列表失敗')
+  } finally {
+    loading.hide()
   }
 }
 
@@ -71,16 +76,29 @@ const handleUpdateCartItem = async (type: 'plus' | 'minus', cartItem: CartItem) 
   } else {
     cartItemNum--
   }
-
-  cartStore.updataCartItem({
-    id: cartItem.id,
-    product_id: cartItem.product.id,
-    qty: cartItemNum,
-  })
+  const loading = $loading.show()
+  try {
+    await cartStore.updataCartItem({
+      id: cartItem.id,
+      product_id: cartItem.product.id,
+      qty: cartItemNum,
+    })
+  } catch (error) {
+    Swal.fire('購物車商品更新失敗')
+  } finally {
+    loading.hide()
+  }
 }
 
 const handleDeleteCartItem = async (cartId: string) => {
-  cartStore.deleteCartItem(cartId)
+  const loading = $loading.show()
+  try {
+    await cartStore.deleteCartItem(cartId)
+  } catch (error) {
+    Swal.fire('購物車商品刪除失敗')
+  } finally {
+    loading.hide()
+  }
 }
 
 const couponCode = ref('')
@@ -89,15 +107,16 @@ const isApplyingCoupon = ref(false)
 
 const handleApplyCoupon = async () => {
   if (!couponCode.value.trim()) return
-
+  const loading = $loading.show()
   try {
     isApplyingCoupon.value = true
 
     await apiApplyCoupon(couponCode.value)
   } catch (error) {
-    alert('套用優惠券失敗，優惠券已過期或不存在')
+    Swal.fire('套用優惠券失敗，優惠券已過期或不存在')
   } finally {
     isApplyingCoupon.value = false
+    loading.hide()
   }
 }
 </script>

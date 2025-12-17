@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-
-import Footer from '@/components/Footer.vue'
-import Navbar from '@/components/Navbar.vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { apiGetAllProducts, apiGetProducts } from '@/api/products'
+import Footer from '@/components/Footer.vue'
+import Navbar from '@/components/Navbar.vue'
 import type { Pagination, Product } from '@/types/product'
-
+import Swal from 'sweetalert2'
+import { useLoading } from 'vue-loading-overlay'
 const currentPage = ref('1')
 const selectedCategory = ref('')
 
@@ -20,8 +20,9 @@ const pagination = ref<Pagination>({
   has_next: false,
   category: '',
 })
-
+const $loading = useLoading()
 const getProducts = async () => {
+  const loader = $loading.show()
   try {
     const res = await apiGetProducts({
       page: currentPage.value,
@@ -30,16 +31,21 @@ const getProducts = async () => {
     products.value = res.data.products
     pagination.value = res.data.pagination
   } catch (error) {
-    alert('取得產品列表失敗')
+    Swal.fire('取得產品列表失敗')
+  } finally {
+    loader.hide()
   }
 }
 
 const getAllProducts = async () => {
+  const loader = $loading.show()
   try {
     const res = await apiGetAllProducts()
     allProducts.value = res.data.products
   } catch (error) {
     alert('取得所有產品列表失敗')
+  } finally {
+    loader.hide()
   }
 }
 
@@ -54,6 +60,10 @@ const categories = computed(() => {
   const res = [...new Set(allProducts.value.map((product) => product.category))]
 
   return res
+})
+// 分類按鈕觸發
+watch(selectedCategory, () => {
+  getProducts()
 })
 </script>
 
