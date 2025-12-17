@@ -112,6 +112,7 @@ const handleApplyCoupon = async () => {
     isApplyingCoupon.value = true
 
     await apiApplyCoupon(couponCode.value)
+    await cartStore.getCart()
   } catch (error) {
     Swal.fire('套用優惠券失敗，優惠券已過期或不存在')
   } finally {
