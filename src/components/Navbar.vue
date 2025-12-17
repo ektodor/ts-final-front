@@ -50,6 +50,12 @@ onMounted(() => {
             >
           </div></RouterLink
         >
+        <a
+          class="nav-item nav-link ms-4"
+          target="_blank"
+          href="https://ektodor.github.io/2025-ts-task-2/#/login"
+          >後台登入</a
+        >
       </div>
     </div>
   </nav>
